@@ -16,23 +16,39 @@ const supabase = createClient(supabaseUrl, serviceKey);
 const parser = new Parser({
   timeout: 25000,
   headers: {
-    "User-Agent": "LeadFinder/3.0 (direct client opportunities)"
+    "User-Agent": "LeadFinder/4.0 (direct client opportunities)"
   }
 });
 
-// Public project feeds only.
-// Tutoring classification is supported, but no unverified
-// automatic tutoring feed is enabled.
+/* ---------------- SOURCES ---------------- */
+
 const feeds = [
+  // Website development
   {
     name: "Freelancer.com · All projects",
-    url: "https://www.freelancer.com/rss.xml",
-    niche: "web_dev"
+    url: "https://www.freelancer.com/rss.xml"
   },
   {
-    name: "Freelancer.com · Website design projects",
-    url: "https://www.freelancer.com/rss/job_Website-Design.xml",
-    niche: "web_dev"
+    name: "Freelancer.com · Website design",
+    url: "https://www.freelancer.com/rss/job_Website-Design.xml"
+  },
+
+  // Online tutoring
+  {
+    name: "Freelancer.com · Tutoring",
+    url: "https://www.freelancer.com/rss/job_tutoring.xml"
+  },
+  {
+    name: "Freelancer.com · Mathematics tutoring",
+    url: "https://www.freelancer.com/rss/job_math-tutoring.xml"
+  },
+  {
+    name: "Freelancer.com · Education and tutoring",
+    url: "https://www.freelancer.com/rss/job_education-tutoring.xml"
+  },
+  {
+    name: "Freelancer.com · Algebra tutoring",
+    url: "https://www.freelancer.com/rss/job_algebra-tutoring.xml"
   }
 ];
 
@@ -87,23 +103,56 @@ const specialistOnlyPatterns = [
   /\blead generation strategy\b/i
 ];
 
+/*
+ * Reject tutoring companies and platforms recruiting tutors.
+ * We want students and parents who need lessons.
+ */
+const tutorRecruitmentPatterns = [
+  /\brecruit(?:ing|ment)?\s+(?:freelance\s+)?tutors?\b/i,
+  /\bhiring\s+(?:freelance\s+)?tutors?\b/i,
+  /\bonboard(?:ing)?\s+(?:freelance\s+)?tutors?\b/i,
+  /\btutor recruitment\b/i,
+  /\btutor network\b/i,
+  /\bexpand(?:ing)?\s+(?:our\s+)?tutor(?:ing)?\s+team\b/i,
+  /\bexpand(?:ing)?\s+(?:our\s+)?tutor network\b/i,
+  /\btutors?\s+for\s+our\s+platform\b/i,
+  /\btutors?\s+across\s+(?:all|multiple|various)\s+subjects\b/i,
+  /\bjoin\s+(?:our|the)\s+tutor(?:ing)?\s+platform\b/i,
+  /\bwe are looking for (?:qualified |experienced )?tutors?\s+across\b/i,
+  /\bfreelance tutor opportunities\b/i,
+  /\bteaching opportunities at\b/i,
+  /\bstudents will be assigned to tutors\b/i
+];
+
+/*
+ * Genuine requests from students or parents.
+ */
 const tutorPatterns = [
-  /\bneed(?:ing)?\s+(?:an?\s+)?(?:online\s+)?tutor\b/i,
-  /\blooking for\s+(?:an?\s+)?(?:online\s+)?tutor\b/i,
+  /\bneed(?:ing)?\s+(?:an?\s+)?(?:online\s+)?(?:math(?:s|ematics)?\s+)?tutor\b/i,
+  /\blooking for\s+(?:an?\s+)?(?:online\s+)?(?:math(?:s|ematics)?\s+)?tutor\b/i,
   /\btutor wanted\b/i,
+  /\btutor needed\b/i,
   /\bseeking\s+(?:an?\s+)?tutor\b/i,
   /\bhire\s+(?:an?\s+)?tutor\b/i,
+  /\bprivate tutor\b/i,
   /\bmath(?:s|ematics)? tutor\b/i,
   /\balgebra tutor\b/i,
   /\bgeometry tutor\b/i,
   /\bcalculus tutor\b/i,
-  /\bonline tutoring\b/i,
-  /\bhomework help\b/i,
-  /\bneed help with (?:math|maths|mathematics|algebra|geometry|calculus)\b/i,
+  /\bmath tutoring\b/i,
+  /\bmathematics tutoring\b/i,
+  /\bonline tutoring needed\b/i,
+  /\bneed(?:ing)? help with (?:math|maths|mathematics|algebra|geometry|calculus)\b/i,
   /\blooking for help with (?:math|maths|mathematics|algebra|geometry|calculus)\b/i,
+  /\bhelp my (?:son|daughter|child|student)\b.*\b(?:math|maths|mathematics|tutor|tuition)\b/i,
+  /\b(?:son|daughter|child)\b.*\b(?:needs|need|looking for)\b.*\btutor\b/i,
   /\bGCSE\b.*\b(tutor|tuition|math|maths)\b/i,
   /\bIGCSE\b.*\b(tutor|tuition|math|maths)\b/i,
-  /\bSAT math\b/i
+  /\bSAT math\b/i,
+  /\bA[- ]?Level mathematics tutor\b/i,
+  /\bone[- ]to[- ]one (?:math|maths|mathematics) lessons\b/i,
+  /\bonline (?:math|maths|mathematics) lessons\b/i,
+  /\bteach me (?:math|maths|mathematics|algebra|calculus)\b/i
 ];
 
 const websitePatterns = [
@@ -172,17 +221,13 @@ function clean(value) {
 
 function firstValue(...values) {
   return values.find(
-    value => value !== null &&
+    value =>
+      value !== null &&
       value !== undefined &&
       value !== ""
   ) ?? null;
 }
 
-/*
- * Freelancer descriptions sometimes append skill tags after
- * "Jobs:". Those tags must not determine whether a project
- * is a genuine website or tutoring request.
- */
 function removeSkillTags(text) {
   return text
     .replace(/\bJobs\s*:\s*[\s\S]*$/i, "")
@@ -227,7 +272,7 @@ function validDate(value) {
   return date.toISOString();
 }
 
-/* ---------------- THREE-WAY CLASSIFICATION ---------------- */
+/* ---------------- CLASSIFICATION ---------------- */
 
 function hasAny(patterns, text) {
   return patterns.some(pattern => pattern.test(text));
@@ -267,7 +312,15 @@ function classifyLead(title, description) {
     };
   }
 
-  // Tutoring must express a genuine request for teaching/help.
+  // Do not confuse tutor recruitment with student requests.
+  if (hasAny(tutorRecruitmentPatterns, combined)) {
+    return {
+      type: "rejected",
+      reason: "tutor_recruitment"
+    };
+  }
+
+  // Genuine tutoring requests.
   if (hasAny(tutorPatterns, combined)) {
     return {
       type: "direct_tutoring_client",
@@ -286,11 +339,6 @@ function classifyLead(title, description) {
     };
   }
 
-  /*
-   * Website projects must have website-related wording in
-   * the title or actual description, plus a deliverable.
-   * Skill tags are excluded from this decision.
-   */
   const hasWebsiteSubject =
     hasAny(websitePatterns, titleText) ||
     hasAny(websitePatterns, bodyText);
@@ -418,7 +466,6 @@ function normalize(item, feed) {
   ));
 
   const classification = classifyLead(title, description);
-
   const leadType = classification.type;
 
   const niche =
@@ -487,8 +534,10 @@ async function collectFromFeed(feed) {
 
       if (!lead.title || !lead.link) {
         result.rejected++;
+
         result.rejectionReasons.invalid_record =
           (result.rejectionReasons.invalid_record || 0) + 1;
+
         continue;
       }
 
@@ -539,6 +588,7 @@ async function collectFromFeed(feed) {
           `${feed.name} database error:`,
           error.message
         );
+
         result.errors++;
       } else if (data && data.length > 0) {
         result.inserted++;
@@ -558,12 +608,12 @@ async function collectFromFeed(feed) {
 
 async function run() {
   console.log("========================================");
-  console.log("LEAD FINDER — THREE-WAY CLASSIFICATION");
+  console.log("LEAD FINDER — WEBSITE + TUTORING CLIENTS");
   console.log("========================================");
   console.log(`Sources: ${feeds.length}`);
   console.log("Accepted: direct website clients");
   console.log("Accepted: direct tutoring clients");
-  console.log("Rejected: unrelated and employment listings");
+  console.log("Rejected: employment, recruitment and irrelevant listings");
   console.log("");
 
   const results = [];
