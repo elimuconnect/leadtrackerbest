@@ -79,17 +79,43 @@
 
  $("reloadBtn").onclick=load;
 
- async function load(){
-  $("leads").innerHTML='<div class="empty">Loading opportunities…</div>';
-  const {data:rows,error}=await client.from("leads").select("*").order("created_at",{ascending:false}).limit(1500);
-  if(error){
-   $("leads").innerHTML=`<div class="empty error">${esc(error.message)}<br>Check your Supabase connection and database permissions.</div>`;
-   return;
+async function load(){
+  $("leads").innerHTML='<div class="empty">Checking Supabase connection…</div>';
+
+  try {
+    const result = await client
+      .from("leads")
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .limit(1500);
+
+    if(result.error){
+      $("leads").innerHTML =
+        `<div class="empty error">Supabase error: ${esc(result.error.message)}</div>`;
+      return;
+    }
+
+    data = result.data || [];
+
+    $("updatedAt").textContent =
+      `Supabase returned ${data.length} records`;
+
+    render();
+
+    if(data.length === 0){
+      $("leads").innerHTML =
+        `<div class="empty error">
+          Supabase count: ${result.count ?? "unknown"}.
+          Records received: 0.
+          The website is receiving an empty response.
+        </div>`;
+    }
+
+  } catch(error) {
+    $("leads").innerHTML =
+      `<div class="empty error">Connection error: ${esc(error.message)}</div>`;
   }
-  data=rows||[];
-  $("updatedAt").textContent="Updated "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-  render();
- }
+}
 
  function render(){
   $("total").textContent=data.length;
