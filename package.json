@@ -1,1 +1,20 @@
-{"name":"lead-finder","version":"1.0.0","private":true,"type":"module","scripts":{"collect":"node scripts/collect.js"},"dependencies":{"@supabase/supabase-js":"^2.49.1","rss-parser":"^3.13.0"}}
+
+{
+  "name": "lead-finder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "collect": "node scripts/collect.js",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "rss-parser": "^3.13.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/android": "^7.4.3"
+  }
+}
