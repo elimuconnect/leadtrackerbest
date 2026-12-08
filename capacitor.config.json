@@ -1,0 +1,10 @@
+
+{
+  "appId": "com.smartelimu.leadfinder",
+  "appName": "Lead Finder",
+  "webDir": "www",
+  "server": {
+    "url": "https://elimuconnect.github.io/leadtrackerbest/",
+    "cleartext": false
+  }
+}
