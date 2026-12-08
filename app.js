@@ -5,11 +5,65 @@
  let data=[],niche="all",status="all",page=1; const size=15;
  const label=s=>({web_dev:"Website development",online_tuition:"Online tutoring",new:"New",contacted:"Contacted",won:"Won",dismissed:"Dismissed"}[s]||s);
 
+ /* ---------------- MARKETPLACE DIRECTORY ---------------- */
+
+ const marketplaceGroups=[
+  {
+   title:"ONLINE TUTORING · MATHS & CHEMISTRY",
+   links:[
+    {name:"Upwork · Tutoring jobs",url:"https://www.upwork.com/freelance-jobs/",note:"Public job listings"},
+    {name:"Preply · Student requests",url:"https://preply.com/en/online/tutoring-jobs",note:"Public student requests"},
+    {name:"WantATutor · Tutoring requests",url:"https://wantatutor.com/tutoring-requests",note:"Public student and parent requests"},
+    {name:"Microskills · Open requests",url:"https://microskills.io/open-requests",note:"Public request summaries"},
+    {name:"Freelancer · Tutoring jobs",url:"https://www.freelancer.com/jobs/tutoring/",note:"Tutoring projects"}
+   ]
+  },
+  {
+   title:"WEBSITE DEVELOPMENT",
+   links:[
+    {name:"Upwork · Website development jobs",url:"https://www.upwork.com/freelance-jobs/",note:"Public job listings"},
+    {name:"Freelancer · Website design",url:"https://www.freelancer.com/jobs/website-design/",note:"Website projects"},
+    {name:"PeoplePerHour",url:"https://www.peopleperhour.com/",note:"Freelance marketplace"},
+    {name:"Guru · Freelance jobs",url:"https://www.guru.com/d/jobs/",note:"Public job listings"},
+    {name:"Contra · Freelance jobs",url:"https://contra.com/features/find-freelance-jobs",note:"Public job discovery page"},
+    {name:"Fiverr · Seller marketplace",url:"https://www.fiverr.com/",note:"Matched briefs are account-based"}
+   ]
+  }
+ ];
+
  function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2400)}
 
  function sourceDirectory(){
-  const list=(window.LEAD_FINDER_SOURCES||[]).filter(s=>s.url&&!s.url.startsWith("PASTE_"));
-  $("sourceLinks").innerHTML=list.map(s=>`<a class="source-chip" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)} <span>↗</span></a>`).join("");
+  const groups=marketplaceGroups.map(group=>`
+   <div class="source-group" style="width:100%;margin-bottom:14px">
+    <h3 style="font-size:12px;margin:8px 0;color:#64748b">${esc(group.title)}</h3>
+    <div class="source-links">
+     ${group.links.map(s=>`
+      <a class="source-chip" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(s.note)}">
+       ${esc(s.name)} <span>↗</span>
+      </a>
+     `).join("")}
+    </div>
+   </div>
+  `).join("");
+
+  const saved=(window.LEAD_FINDER_SOURCES||[])
+   .filter(s=>s.url&&!s.url.startsWith("PASTE_"));
+
+  const savedHtml=saved.length?`
+   <div class="source-group" style="width:100%;margin-top:8px">
+    <h3 style="font-size:12px;margin:8px 0;color:#64748b">YOUR EXISTING SAVED SEARCHES</h3>
+    <div class="source-links">
+     ${saved.map(s=>`
+      <a class="source-chip" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">
+       ${esc(s.name)} <span>↗</span>
+      </a>
+     `).join("")}
+    </div>
+   </div>
+  `:"";
+
+  $("sourceLinks").innerHTML=groups+savedHtml;
  }
 
  async function start(){
