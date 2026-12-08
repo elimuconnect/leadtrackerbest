@@ -1,4 +1,4 @@
-
+window.LEAD_FINDER_APP_LOADED = true;
 (() => {
  const cfg=window.LEAD_FINDER_CONFIG||{}, client=supabase.createClient(cfg.SUPABASE_URL||"",cfg.SUPABASE_ANON_KEY||"");
  const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
