@@ -1,6 +1,23 @@
 window.LEAD_FINDER_APP_LOADED = true;
 (() => {
- const cfg=window.LEAD_FINDER_CONFIG||{}, client=supabase.createClient(cfg.SUPABASE_URL||"",cfg.SUPABASE_ANON_KEY||"");
+
+
+
+const cfg = window.LEAD_FINDER_CONFIG || {};
+
+const client = supabase.createClient(
+  cfg.SUPABASE_URL || "",
+  cfg.SUPABASE_ANON_KEY || "",
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: "lead-finder-app"
+    }
+  }
+);
+ 
  const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  let data=[],niche="all",status="all",page=1; const size=15;
  const label=s=>({web_dev:"Website development",online_tuition:"Online tutoring",new:"New",contacted:"Contacted",won:"Won",dismissed:"Dismissed"}[s]||s);
